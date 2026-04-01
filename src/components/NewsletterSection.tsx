@@ -1,12 +1,21 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import { useLang } from "@/contexts/LanguageContext";
 import { Send } from "lucide-react";
+import { toast } from "sonner";
 
 const NewsletterSection = () => {
   const { t } = useLang();
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: "-100px" });
+  const [email, setEmail] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) return;
+    toast.success(t("Merci pour votre abonnement !", "Thanks for subscribing!"));
+    setEmail("");
+  };
 
   return (
     <section className="py-16 bg-background border-y border-border">
@@ -25,10 +34,13 @@ const NewsletterSection = () => {
               "Get our daily specials, exclusive offers and events first."
             )}
           </p>
-          <form className="flex gap-3" onSubmit={(e) => e.preventDefault()}>
+          <form className="flex gap-3" onSubmit={handleSubmit}>
             <input
               type="email"
               placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
               className="flex-1 bg-card border border-border rounded-full px-6 py-3 font-body text-foreground focus:outline-none focus:border-secondary transition-colors"
             />
             <button

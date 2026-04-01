@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { useLang } from "@/contexts/LanguageContext";
-import { Star } from "lucide-react";
+import { Star, Plus, Minus, X, Smartphone, Wallet, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
 
 import dishThieboudienne from "@/assets/dish-thieboudienne.jpg";
 import dishYassa from "@/assets/dish-yassa.jpg";
@@ -32,6 +33,22 @@ const MenuSection = () => {
   ];
 
   const [active, setActive] = useState("african");
+  const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
+  const [quantity, setQuantity] = useState(1);
+  const [step, setStep] = useState<"quantity" | "payment">("quantity");
+  const [paymentMethod, setPaymentMethod] = useState<"momo" | "cash" | null>(null);
+
+  const handleOrder = () => {
+    if (!selectedDish || !paymentMethod) return;
+    
+    const message = `Bonjour RoyFood, je voudrais commander:\n🍽️ ${quantity}x ${selectedDish.name}\n💰 Prix unitaire: ${selectedDish.price}\n💳 Mode de paiement: ${paymentMethod === 'momo' ? 'Mobile Money' : 'À la livraison'}\n\nMerci de me confirmer ma commande.`;
+    const whatsappUrl = `https://wa.me/22943405361?text=${encodeURIComponent(message)}`;
+    
+    window.open(whatsappUrl, '_blank');
+    setSelectedDish(null);
+    setPaymentMethod(null);
+    setStep("quantity");
+  };
 
   const dishes: Record<string, Dish[]> = {
     african: [
@@ -185,7 +202,15 @@ const MenuSection = () => {
                 <p className="font-body text-sm text-muted-foreground mb-4">{dish.desc}</p>
                 <div className="flex items-center justify-between">
                   <span className="font-accent text-lg font-bold text-primary">{dish.price}</span>
-                  <button className="font-accent text-sm px-4 py-2 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-all">
+                  <button 
+                    onClick={() => {
+                      setSelectedDish(dish);
+                      setQuantity(1);
+                      setStep("quantity");
+                      setPaymentMethod(null);
+                    }}
+                    className="font-accent text-sm px-4 py-2 rounded-full bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-all"
+                  >
                     {t("Ajouter", "Add")}
                   </button>
                 </div>
@@ -193,6 +218,98 @@ const MenuSection = () => {
             </motion.div>
           ))}
         </motion.div>
+
+        {selectedDish && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="bg-card border border-border p-6 rounded-2xl max-w-sm w-full relative shadow-2xl"
+            >
+              <button 
+                onClick={() => setSelectedDish(null)}
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground bg-muted w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+              >
+                <X size={16} />
+              </button>
+              
+              <h3 className="font-heading text-xl font-bold mb-2 pr-8">{selectedDish.name}</h3>
+              
+              {step === "quantity" ? (
+                <>
+                  <p className="text-sm text-muted-foreground mb-6">{t("Combien de plats souhaitez-vous ?", "How many dishes would you like?")}</p>
+                  
+                  <div className="flex items-center justify-between mb-8 bg-muted/50 rounded-full p-2 border border-border">
+                    <button 
+                      onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                      className="w-12 h-12 rounded-full bg-card shadow-sm flex items-center justify-center hover:text-primary focus:outline-none transition-colors"
+                    >
+                      <Minus size={20} />
+                    </button>
+                    <span className="font-accent text-2xl font-bold">{quantity}</span>
+                    <button 
+                      onClick={() => setQuantity(quantity + 1)}
+                      className="w-12 h-12 rounded-full bg-card shadow-sm flex items-center justify-center hover:text-primary focus:outline-none transition-colors"
+                    >
+                      <Plus size={20} />
+                    </button>
+                  </div>
+
+                  <button 
+                    onClick={() => setStep("payment")}
+                    className="w-full font-accent py-4 rounded-full bg-primary text-primary-foreground hover:brightness-110 transition-all font-bold text-lg shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
+                  >
+                    {t("Continuer", "Continue")} <ArrowRight size={18} />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground mb-6">{t("Choisissez votre mode de paiement", "Choose your payment method")}</p>
+                  
+                  <div className="flex flex-col gap-3 mb-8">
+                    <button
+                      onClick={() => setPaymentMethod("momo")}
+                      className={`flex items-center gap-4 p-4 rounded-xl border text-left transition-all ${
+                        paymentMethod === "momo" ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      <div className={`p-3 rounded-full ${paymentMethod === "momo" ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>
+                        <Smartphone size={20} />
+                      </div>
+                      <div>
+                        <div className="font-accent font-bold">Mobile Money</div>
+                        <div className="text-xs text-muted-foreground">Moov ou MTN (+229)</div>
+                      </div>
+                    </button>
+                    
+                    <button
+                      onClick={() => setPaymentMethod("cash")}
+                      className={`flex items-center gap-4 p-4 rounded-xl border text-left transition-all ${
+                        paymentMethod === "cash" ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"
+                      }`}
+                    >
+                      <div className={`p-3 rounded-full ${paymentMethod === "cash" ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`}>
+                        <Wallet size={20} />
+                      </div>
+                      <div>
+                        <div className="font-accent font-bold">À la livraison</div>
+                        <div className="text-xs text-muted-foreground">Paiement en espèces</div>
+                      </div>
+                    </button>
+                  </div>
+
+                  <button 
+                    onClick={handleOrder}
+                    disabled={!paymentMethod}
+                    className="w-full font-accent py-4 rounded-full bg-primary text-primary-foreground hover:brightness-110 transition-all font-bold text-lg shadow-lg shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {t("Commander via WhatsApp", "Order on WhatsApp")}
+                  </button>
+                </>
+              )}
+            </motion.div>
+          </div>
+        )}
       </div>
     </section>
   );

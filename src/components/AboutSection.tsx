@@ -1,12 +1,56 @@
-import { motion } from "framer-motion";
-import { useInView } from "framer-motion";
-import { useRef } from "react";
+import { motion, useInView } from "framer-motion";
+import { useRef, useState, useEffect } from "react";
+import RollingCounter from "./ui/RollingCounter";
 import { useLang } from "@/contexts/LanguageContext";
 import aboutChef from "@/assets/about-chef.jpg";
 
 const Counter = ({ end, label }: { end: string; label: string }) => {
   const ref = useRef(null);
-  const inView = useInView(ref, { once: true });
+  const inView = useInView(ref, { once: true, amount: 0.5 });
+  const [value, setValue] = useState(0);
+
+  // Extract numeric part from string (e.g., "+2,000" -> 2000, "4.9/5" -> 4.9, "2 -> 1" -> 1)
+  const getNumericValue = (str: string) => {
+    if (str.includes("→")) {
+      const parts = str.split("→");
+      return parseFloat(parts[parts.length - 1].trim().replace(/,/g, ""));
+    }
+    const match = str.match(/[\d.]+/);
+    return match ? parseFloat(match[0].replace(/,/g, "")) : 0;
+  };
+
+  const targetValue = getNumericValue(end);
+
+  useEffect(() => {
+    if (inView) {
+      setValue(targetValue);
+    }
+  }, [inView, targetValue]);
+
+  // Determine prefix and suffix
+  let prefix = "";
+  let suffix = "";
+  
+  if (end.startsWith("+")) prefix = "+";
+  if (end.includes("/")) suffix = end.substring(end.indexOf("/"));
+  if (end.includes("→")) {
+    const parts = end.split("→");
+    prefix = parts[0].trim() + " → ";
+  }
+
+  // Determine specific places for the counter
+  const getPlaces = (val: number, original: string) => {
+    // If it has a comma like 2,000
+    if (original.includes(",")) {
+      const parts = val.toString().padStart(4, '0').split('');
+      // Simplified: if it's 2000, we want [1000, ',', 100, 10, 1]
+      // For now, let's just use manual places as a simple fix for "+2,000"
+      if (val >= 1000) return [1000, ",", 100, 10, 1];
+    }
+    return undefined; // Let RollingCounter decide
+  };
+
+  const places = getPlaces(targetValue, end);
 
   return (
     <motion.div
@@ -15,8 +59,18 @@ const Counter = ({ end, label }: { end: string; label: string }) => {
       animate={inView ? { opacity: 1, y: 0 } : {}}
       className="text-center"
     >
-      <div className="font-heading text-3xl md:text-4xl font-bold text-primary">{end}</div>
-      <div className="font-accent text-sm text-muted-foreground mt-1">{label}</div>
+      <div className="font-heading text-3xl md:text-5xl font-bold text-primary flex items-center justify-center">
+        {prefix && <span>{prefix}</span>}
+        <RollingCounter 
+          value={value} 
+          fontSize={40} 
+          fontWeight="bold"
+          textColor="hsl(var(--primary))"
+          places={places}
+        />
+        {suffix && <span>{suffix}</span>}
+      </div>
+      <div className="font-accent text-sm text-muted-foreground mt-1 tracking-wider uppercase">{label}</div>
     </motion.div>
   );
 };
